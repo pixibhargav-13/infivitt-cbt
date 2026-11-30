@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Infivitt CBT – Frontend
 
-## Getting Started
+Next.js frontend for the Infivitt computer-based-test platform. All data comes from the
+`infivitt-cbt-backend` API (Spring Boot); nothing is stored in the browser except the sign-in tokens.
 
-First, run the development server:
+## Running
 
-```bash
+1. Start the backend (see its README). For a sample school, start it with `DEMO_DATA=true`.
+2. Point the frontend at it. `NEXT_PUBLIC_API_URL` defaults to `http://localhost:8080`; to change it,
+   copy `.env.example` to `.env.local` and edit it. The value is fixed when the app is built.
+3. Start the frontend:
+
+```powershell
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The backend must allow the frontend's origin in `CORS_ALLOWED_ORIGINS` (localhost:3000 and :4000 are
+allowed by default).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Demo accounts (with `DEMO_DATA=true`): the teacher `anita.sharma@sunrise.edu.in` and the student
+`aarav.patel@student.sunrise.edu.in`, both with password `Demo@1234`. The admin is
+`admin@infivitt.local`, using the password you set in `BOOTSTRAP_ADMIN_PASSWORD`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## How data flows
 
-## Learn More
+- `src/lib/api.ts` is the HTTP client. It sends the bearer token, refreshes it on a 401, and turns error responses into readable messages.
+- `src/lib/adapters.ts` converts between the API's data and the frontend types in `src/lib/types.ts`. Ids are strings on the frontend.
+- `src/lib/store.ts` is the zustand store the screens read from. It loads from the API after sign-in. Writes appear on screen immediately, then go to the server one at a time, in order. The server's copy replaces the local one when it returns; if a write fails, an error toast shows and the list is reloaded.
+- Students never receive the question bank or other students' attempts:
+  - `src/lib/exam.ts` runs the live exam against the server session: the paper without answers, autosave, tab-switch reporting, and submit.
+  - `src/lib/student.ts` fetches the student's own results and analytics from the server.
+- Admins and teachers get the raw attempts, and the report screens compute their views from them with `src/lib/scoring.ts`. That file uses the same marking rules as the server's scoring engine.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```powershell
+npm run build
+```
