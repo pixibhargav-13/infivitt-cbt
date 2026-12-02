@@ -86,6 +86,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   const logout = useStore((s) => s.logout);
   const subjects = useStore((s) => s.subjects);
   const institute = useStore((s) => s.institute);
+  const ready = useStore((s) => s.ready);
   const user = useCurrentUser();
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -195,7 +196,16 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
             </div>
           </div>
         </header>
-        <main className="animate-fade-up mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main className="animate-fade-up mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          {ready ? children : (
+            <div className="grid min-h-[50vh] place-items-center text-sm text-muted" role="status">
+              <div className="flex items-center gap-3">
+                <span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-200 border-t-brand-600" />
+                Loading your school data…
+              </div>
+            </div>
+          )}
+        </main>
       </div>
     </div>
   );

@@ -46,6 +46,11 @@ interface State extends Collections {
   institute: Institute;
   /** True while the first load after sign-in is running. */
   loading: boolean;
+  /**
+   * True once the signed-in user's data has loaded. Screens seed their pickers and forms from the
+   * store when they mount, so the shell only mounts them after this.
+   */
+  ready: boolean;
   signIn: (email: string, password: string, role: Role, remember: boolean) => Promise<Role>;
   logout: () => void;
   bootstrap: () => Promise<void>;
@@ -240,6 +245,7 @@ export const useStore = create<State>()((set, getState) => {
     session: { role: null, userId: null },
     institute: NO_INSTITUTE,
     loading: false,
+    ready: false,
 
     async signIn(email, password, role, remember) {
       const res = await post<{ accessToken: string; refreshToken: string; user: Parameters<typeof sessionFrom>[0] }>(
@@ -258,13 +264,13 @@ export const useStore = create<State>()((set, getState) => {
       if (refreshToken) post("/api/v1/auth/logout", { refreshToken }, { anonymous: true, keepalive: true }).catch(() => undefined);
       authTokens.set(null);
       idMap.clear();
-      set({ ...EMPTY, session: { role: null, userId: null }, institute: NO_INSTITUTE });
+      set({ ...EMPTY, session: { role: null, userId: null }, institute: NO_INSTITUTE, ready: false });
     },
 
     bootstrap() {
       // Once per page load, however many times it is asked for (React dev mode mounts twice).
       booting ??= (async () => {
-        authTokens.onExpired(() => set({ ...EMPTY, session: { role: null, userId: null } }));
+        authTokens.onExpired(() => set({ ...EMPTY, session: { role: null, userId: null }, ready: false }));
         if (!authTokens.has()) return;
         try {
           const me = await get<Parameters<typeof sessionFrom>[0]>("/api/v1/auth/me");
@@ -272,7 +278,7 @@ export const useStore = create<State>()((set, getState) => {
           await getState().hydrate();
         } catch {
           authTokens.set(null);
-          set({ ...EMPTY, session: { role: null, userId: null } });
+          set({ ...EMPTY, session: { role: null, userId: null }, ready: false });
         }
       })();
       return booting;
@@ -303,6 +309,7 @@ export const useStore = create<State>()((set, getState) => {
           const view = await loadStudentView(session.userId!);
           set({ institute: { ...NO_INSTITUTE, ...institute }, boards, classes, subjects, teachers, ...view });
         }
+        set({ ready: true });
       } finally {
         set({ loading: false });
       }
