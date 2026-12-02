@@ -14,7 +14,8 @@ export default function AdminResults() {
   const classes = useStore((s) => s.classes);
   const { reports } = useReports();
   const { className, student } = useLookups();
-  const [classId, setClassId] = useState("c-cbse-10");
+  const [picked, setClassId] = useState("");
+  const classId = classes.some((c) => c.id === picked) ? picked : classes[0]?.id ?? "";
 
   const done = tests.filter((t) => t.classId === classId && testStatus(t) === "Completed").sort((a, b) => a.startAt.localeCompare(b.startAt));
 

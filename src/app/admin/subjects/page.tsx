@@ -22,9 +22,13 @@ export default function SubjectsPage() {
   const remove = useStore((s) => s.remove);
   const { className } = useLookups();
 
-  const initialClass = params.get("class") ?? "c-cbse-10";
-  const [classId, setClassId] = useState(initialClass);
-  const [boardId, setBoardId] = useState(classes.find((c) => c.id === initialClass)?.boardId ?? boards[0]?.id);
+  // The picks may predate the data loading (or name something deleted), so resolve them against
+  // what is loaded: an unknown board/class falls back to the first one that exists.
+  const [pickedClass, setClassId] = useState(params.get("class") ?? "");
+  const [pickedBoard, setBoardId] = useState("");
+  const pickedCls = classes.find((c) => c.id === pickedClass);
+  const boardId = (pickedBoard && boards.some((b) => b.id === pickedBoard) ? pickedBoard : pickedCls?.boardId) ?? boards[0]?.id ?? "";
+  const classId = pickedCls && pickedCls.boardId === boardId ? pickedCls.id : classes.find((c) => c.boardId === boardId)?.id ?? "";
   const classSubjects = subjects.filter((s) => s.classId === classId);
   const [selId, setSelId] = useState<string | null>(null);
   const sel = classSubjects.find((s) => s.id === selId) ?? classSubjects[0];
@@ -45,6 +49,7 @@ export default function SubjectsPage() {
   const saveSubject = () => {
     if (!edit) return;
     if (!edit.name.trim()) return toast("Subject name is required", "error");
+    if (!classes.some((c) => c.id === edit.classId)) return toast("Pick a class for this subject", "error");
     const id = edit.id || uid("s");
     const isNew = !edit.id;
     upsert("subjects", { ...edit, id }).then((saved) => {

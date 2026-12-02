@@ -48,7 +48,7 @@ export default function StudentsPage() {
     setEdit(null);
   };
 
-  const newStudent = (): Student => ({ id: "", name: "", rollNo: "", classId: cls?.id ?? classes[0].id, section: cls?.sections[0] ?? "A", email: "", phone: "", guardian: "", status: "Active" });
+  const newStudent = (): Student => ({ id: "", name: "", rollNo: "", classId: cls?.id ?? classes[0]?.id ?? "", section: cls?.sections[0] ?? "A", email: "", phone: "", guardian: "", status: "Active" });
 
   return (
     <>
@@ -162,7 +162,8 @@ export default function StudentsPage() {
 function ImportModal({ open, onClose, onImport }: { open: boolean; onClose: () => void; onImport: (s: Student[]) => void }) {
   const classes = useStore((s) => s.classes);
   const { className } = useLookups();
-  const [classId, setClassId] = useState("c-cbse-9");
+  const [picked, setClassId] = useState("");
+  const classId = classes.some((c) => c.id === picked) ? picked : classes[0]?.id ?? "";
   const [text, setText] = useState("Name,Roll No,Section,Email,Mobile,Guardian\nIra Malhotra,9A09,A,ira.m@student.sunrise.edu.in,9824011122,Mr. Vivek Malhotra\nKunal Shah,9B01,B,kunal.s@student.sunrise.edu.in,9825099112,Mrs. Hetal Shah");
 
   const parsed = text
