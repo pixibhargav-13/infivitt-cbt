@@ -5,13 +5,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Bell, BookOpen, BookOpenCheck, ChartColumn, ClipboardCheck, ClipboardList, FilePlus2, FileSpreadsheet, FileText,
-  GraduationCap, Landmark, LayoutDashboard, Layers, LibraryBig, LogOut, Menu, PenLine, Settings, TrendingUp, Trophy,
+  GraduationCap, KeyRound, Landmark, LayoutDashboard, Layers, LibraryBig, LogOut, Menu, PenLine, Settings, TrendingUp, Trophy,
   UserRound, Users, X, ChevronDown,
 } from "lucide-react";
 import { useCurrentUser, useStore } from "@/lib/store";
 import type { Role } from "@/lib/types";
 import { LogoLockup } from "./logo";
 import { Avatar, cx } from "./ui";
+import { ChangePasswordModal } from "./change-password";
 
 type NavItem = { href: string; label: string; icon: typeof LayoutDashboard; exact?: boolean };
 type NavGroup = { title?: string; items: NavItem[] };
@@ -32,6 +33,7 @@ const NAV: Record<Role, NavGroup[]> = {
       items: [
         { href: "/admin/teachers", label: "Teachers", icon: UserRound },
         { href: "/admin/students", label: "Students", icon: Users },
+        { href: "/admin/password-requests", label: "Password Requests", icon: KeyRound },
       ],
     },
     {
@@ -61,7 +63,13 @@ const NAV: Record<Role, NavGroup[]> = {
         { href: "/teacher/evaluate", label: "Evaluation", icon: ClipboardCheck },
       ],
     },
-    { title: "Classroom", items: [{ href: "/teacher/syllabus", label: "My Syllabus", icon: BookOpenCheck }] },
+    {
+      title: "Classroom",
+      items: [
+        { href: "/teacher/syllabus", label: "My Syllabus", icon: BookOpenCheck },
+        { href: "/teacher/password-requests", label: "Password Requests", icon: KeyRound },
+      ],
+    },
   ],
   student: [
     { items: [{ href: "/student", label: "Dashboard", icon: LayoutDashboard, exact: true }] },
@@ -90,6 +98,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   const user = useCurrentUser();
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [changePw, setChangePw] = useState(false);
 
   useEffect(() => {
     if (session.role !== role) router.replace("/");
@@ -190,6 +199,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
               {menu && (
                 <div className="animate-fade-up absolute right-0 mt-2 w-52 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-xl">
                   {role === "student" && <Link href="/student/profile" className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50"><GraduationCap className="h-4 w-4 text-muted" /> My profile</Link>}
+                  <button onClick={() => { setMenu(false); setChangePw(true); }} className="flex w-full items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50"><KeyRound className="h-4 w-4 text-muted" /> Change password</button>
                   <button onClick={signOut} className="flex w-full items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50"><LogOut className="h-4 w-4" /> Sign out</button>
                 </div>
               )}
@@ -207,6 +217,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
           )}
         </main>
       </div>
+      <ChangePasswordModal open={changePw} onClose={() => setChangePw(false)} onChanged={signOut} />
     </div>
   );
 }

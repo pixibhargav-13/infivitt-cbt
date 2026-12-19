@@ -2,12 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowRight, BookOpenCheck, GraduationCap, Loader2, Lock, Mail, ShieldCheck, Sparkles, Timer, UserRound, Users } from "lucide-react";
+import { ArrowRight, BookOpenCheck, CheckCircle2, GraduationCap, Loader2, Lock, Mail, ShieldCheck, Sparkles, Timer, UserRound, Users } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { errorMessage } from "@/lib/api";
+import { errorMessage, post } from "@/lib/api";
 import type { Role } from "@/lib/types";
 import { LogoFull, LogoMark } from "@/components/logo";
-import { Button, Field, Input, cx } from "@/components/ui";
+import { Button, Field, Input, Modal, cx } from "@/components/ui";
 import { toast } from "@/components/toast";
 
 const ROLES: { role: Role; title: string; desc: string; icon: typeof Users }[] = [
@@ -24,6 +24,10 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotBusy, setForgotBusy] = useState(false);
+  const [forgotSent, setForgotSent] = useState(false);
   const signedInAs = useStore((s) => s.session.role);
 
   useEffect(() => {
@@ -40,6 +44,29 @@ export default function Login() {
     } catch (err) {
       toast(errorMessage(err), "error");
       setBusy(false);
+    }
+  };
+
+  const roleTitle = ROLES.find((r) => r.role === role)?.title ?? "";
+  // Admins have nobody above them to reset a password; teachers ask the office, students their teacher.
+  const helper = role === "student" ? "your teacher or the school office" : "the school office";
+
+  const openForgot = () => {
+    setForgotEmail(email.trim());
+    setForgotSent(false);
+    setForgot(true);
+  };
+
+  const sendForgot = async () => {
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(forgotEmail.trim())) return toast("Enter the email you sign in with", "error");
+    setForgotBusy(true);
+    try {
+      await post("/api/v1/auth/forgot-password", { login: forgotEmail.trim(), role: role.toUpperCase() }, { anonymous: true });
+      setForgotSent(true);
+    } catch (err) {
+      toast(errorMessage(err), "error");
+    } finally {
+      setForgotBusy(false);
     }
   };
 
@@ -126,7 +153,7 @@ export default function Login() {
             </Field>
             <div className="flex items-center justify-between text-[13px]">
               <label className="flex items-center gap-2 text-muted"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="accent-brand-600" /> Keep me signed in</label>
-              <span className="text-muted">Forgot password? Ask the school office.</span>
+              <button type="button" onClick={openForgot} className="font-semibold text-brand-600 hover:text-brand-700 hover:underline">Forgot password?</button>
             </div>
             <Button type="submit" size="lg" className="w-full" disabled={busy}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
@@ -139,6 +166,42 @@ export default function Login() {
           </div>
         </form>
       </div>
+
+      <Modal
+        open={forgot}
+        onClose={() => setForgot(false)}
+        title="Forgot password"
+        sub={forgotSent ? undefined : `Ask for a new ${roleTitle.toLowerCase()} password. No email is sent.`}
+        size="sm"
+        footer={forgotSent ? (
+          <Button onClick={() => setForgot(false)}>Back to sign in</Button>
+        ) : (
+          <>
+            <Button variant="secondary" onClick={() => setForgot(false)}>Cancel</Button>
+            <Button onClick={() => void sendForgot()} disabled={forgotBusy}>{forgotBusy && <Loader2 className="h-4 w-4 animate-spin" />} Send request</Button>
+          </>
+        )}
+      >
+        {forgotSent ? (
+          <div className="space-y-3 text-sm">
+            <div className="flex items-center gap-2 font-semibold text-emerald-700"><CheckCircle2 className="h-5 w-5" /> Request sent</div>
+            <p className="text-muted">
+              If <b className="text-ink">{forgotEmail.trim()}</b> is a {roleTitle.toLowerCase()} account, {helper} can now see your request.
+              They will give you a temporary password. Sign in with it, then change it from the menu at the top right.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <Field label="Your sign-in email">
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Input type="email" autoComplete="username" value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void sendForgot(); } }} placeholder="you@school.edu.in" className="pl-9" autoFocus />
+              </div>
+            </Field>
+            <p className="text-[13px] text-muted">Your request goes to {helper}. They reset your password and give you a temporary one.</p>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }
