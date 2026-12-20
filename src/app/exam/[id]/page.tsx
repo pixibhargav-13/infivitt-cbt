@@ -11,6 +11,7 @@ import type { AnswerValue, QStatus, Question } from "@/lib/types";
 import { LogoMark } from "@/components/logo";
 import { Calculator } from "@/components/calculator";
 import { QTYPES } from "@/components/domain";
+import { SymbolKeypad } from "@/components/symbol-keypad";
 import { Avatar, Button, Modal, cx } from "@/components/ui";
 
 const STATUS_STYLE: Record<QStatus, string> = {
@@ -388,6 +389,18 @@ export default function ExamScreen() {
 
 function AnswerInput({ q, value, onChange, options, rightCol }: { q: Question; value: AnswerValue | undefined; onChange: (v: AnswerValue | undefined) => void; options?: { id: string; text: string }[]; rightCol: { text: string; i: number }[] }) {
   const picked = Array.isArray(value) ? value : [];
+  const fieldRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+  const insertSymbol = (s: string) => {
+    const el = fieldRef.current;
+    const cur = typeof value === "string" ? value : "";
+    const start = el?.selectionStart ?? cur.length;
+    const end = el?.selectionEnd ?? cur.length;
+    onChange(cur.slice(0, start) + s + cur.slice(end));
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(start + s.length, start + s.length);
+    });
+  };
 
   if (q.type === "MCQ" || q.type === "MSQ" || q.type === "ASSERTION" || q.type === "TRUE_FALSE") {
     const multi = q.type === "MSQ";
@@ -418,6 +431,7 @@ function AnswerInput({ q, value, onChange, options, rightCol }: { q: Question; v
       <div className="rounded-2xl border border-line bg-white p-5 shadow-sm">
         <label className="mb-2 block text-sm font-semibold text-muted">{q.type === "NUMERIC" ? "Enter your numerical answer" : "Type the missing word / value"}</label>
         <input
+          ref={(el) => { fieldRef.current = el; }}
           inputMode={q.type === "NUMERIC" ? "decimal" : "text"}
           value={typeof value === "string" ? value : ""}
           onChange={(e) => onChange(q.type === "NUMERIC" ? e.target.value.replace(/[^\d.\-]/g, "") : e.target.value)}
@@ -432,6 +446,7 @@ function AnswerInput({ q, value, onChange, options, rightCol }: { q: Question; v
             <button onClick={() => onChange(typeof value === "string" ? value.slice(0, -1) || undefined : undefined)} className="col-span-6 h-9 rounded-lg bg-slate-100 text-sm font-semibold hover:bg-slate-200">Backspace</button>
           </div>
         )}
+        {q.type === "FILL_BLANK" && <SymbolKeypad onInsert={insertSymbol} />}
       </div>
     );
   }
@@ -474,12 +489,14 @@ function AnswerInput({ q, value, onChange, options, rightCol }: { q: Question; v
     <div className="rounded-2xl border border-line bg-white p-5 shadow-sm">
       <label className="mb-2 block text-sm font-semibold text-muted">Write your answer {q.type === "LONG" ? "(show all steps)" : ""}</label>
       <textarea
+        ref={(el) => { fieldRef.current = el; }}
         value={typeof value === "string" ? value : ""}
         onChange={(e) => onChange(e.target.value)}
         className="w-full rounded-xl border-2 border-line p-4 text-[15px] leading-7 outline-none focus:border-brand-500"
         rows={q.type === "LONG" ? 10 : 5}
         placeholder="Type here…"
       />
+      <SymbolKeypad onInsert={insertSymbol} />
       <p className="mt-1 text-right text-xs text-muted">{typeof value === "string" ? value.trim().split(/\s+/).filter(Boolean).length : 0} words · evaluated by your teacher</p>
     </div>
   );
