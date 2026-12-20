@@ -33,12 +33,14 @@ export interface QuestionDto {
   options?: Option[]; correct?: string[]; answerText?: string; numeric?: { value: number; tolerance?: number };
   pairs?: { left: string; right: string }[]; explanation?: string; difficulty: Difficulty; marks: number; negative: number;
   bloom?: Question["bloom"]; tags: string[]; createdBy?: number; createdAt: string;
+  reviewStatus?: Question["review"]; reviewNote?: string;
 }
 export interface TestSectionDto { id?: number; title: string; subjectId: number; questionIds: number[] }
 export interface TestDto {
   id: number; title: string; type: TestType; classId: number; sectionsFor: string[]; semester: number;
   sections: TestSectionDto[]; durationMin: number; startAt: string; endAt: string; instructions?: string;
   settings: TestSettings; published: boolean; createdBy?: number; createdAt?: string;
+  reviewStatus?: Test["review"]; reviewNote?: string; reviewedByName?: string; submittedAt?: string;
 }
 export interface AnswerPayload { selected?: string[]; text?: string; matches?: Record<string, number> | null }
 export interface AttemptRecordDto {
@@ -91,6 +93,7 @@ export const toQuestion = (d: QuestionDto): Question => ({
   ...(d.pairs?.length ? { pairs: d.pairs } : {}),
   explanation: d.explanation ?? "", difficulty: d.difficulty, marks: d.marks, negative: d.negative,
   bloom: d.bloom ?? "Understand", tags: d.tags ?? [],
+  review: d.reviewStatus ?? "Approved", ...(d.reviewNote ? { reviewNote: d.reviewNote } : {}),
   createdBy: d.createdBy ? sid(d.createdBy) : ADMIN_AUTHOR, createdAt: d.createdAt,
 });
 
@@ -98,7 +101,10 @@ export const toTest = (d: TestDto): Test => ({
   id: sid(d.id), title: d.title, type: d.type, classId: sid(d.classId), sectionsFor: d.sectionsFor, semester: d.semester,
   sections: d.sections.map((s) => ({ id: sid(s.id), title: s.title, subjectId: sid(s.subjectId), questionIds: s.questionIds.map(sid) })),
   durationMin: d.durationMin, startAt: d.startAt, endAt: d.endAt, instructions: d.instructions ?? "", settings: d.settings,
-  status: d.published ? "Scheduled" : "Draft", createdBy: d.createdBy ? sid(d.createdBy) : ADMIN_AUTHOR, createdAt: d.createdAt ?? "",
+  status: d.published ? "Scheduled" : "Draft",
+  review: d.reviewStatus ?? "None", ...(d.reviewNote ? { reviewNote: d.reviewNote } : {}),
+  ...(d.reviewedByName ? { reviewedBy: d.reviewedByName } : {}), ...(d.submittedAt ? { submittedAt: d.submittedAt } : {}),
+  createdBy: d.createdBy ? sid(d.createdBy) : ADMIN_AUTHOR, createdAt: d.createdAt ?? "",
 });
 
 /** API answer -> the frontend's AnswerValue (option ids, text, or left index -> right index). */

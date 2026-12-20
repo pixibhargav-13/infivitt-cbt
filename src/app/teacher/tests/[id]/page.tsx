@@ -25,7 +25,11 @@ export default function TeacherTestDetail() {
         <>
           {pending > 0 && <Button variant="secondary" href={`/teacher/evaluate?test=${test.id}`}><ClipboardCheck className="h-4 w-4" /> Evaluate ({pending})</Button>}
           {(st === "Draft" || st === "Scheduled") && <Button variant="secondary" href={`/teacher/tests/new?edit=${test.id}`}><Pencil className="h-4 w-4" /> Edit</Button>}
-          {st === "Draft" && <Button onClick={() => { upsert("tests", { ...test, status: "Scheduled" }); toast("Test published"); }}><Rocket className="h-4 w-4" /> Publish</Button>}
+          {st === "Draft" && test.review !== "Pending" && (
+            <Button onClick={() => { upsert("tests", { ...test, status: "Scheduled" }).then((saved) => { if (saved) toast("Sent to the admin for approval"); }); }}>
+              <Rocket className="h-4 w-4" /> {test.review === "Rejected" ? "Send for approval again" : "Send for approval"}
+            </Button>
+          )}
         </>
       }
     />

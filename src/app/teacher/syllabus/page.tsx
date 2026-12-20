@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { useCurrentUser, useLookups, useStore } from "@/lib/store";
 import { Badge, Card, CardHeader, PageHeader, Tabs } from "@/components/ui";
+import { SyllabusFiles } from "@/components/syllabus-files";
 
 export default function Syllabus() {
   const { teacher } = useCurrentUser();
@@ -20,8 +21,9 @@ export default function Syllabus() {
 
   return (
     <>
-      <PageHeader title="My Syllabus" sub="Chapter-wise question bank coverage — spot chapters that need more questions before exams." crumbs={[{ label: "Teacher", href: "/teacher" }, { label: "My Syllabus" }]} />
+      <PageHeader title="My Syllabus" sub="Upload syllabus PDFs and check chapter-wise question bank coverage before exams." crumbs={[{ label: "Teacher", href: "/teacher" }, { label: "My Syllabus" }]} />
       <Tabs className="mb-5" value={sid} onChange={setSid} tabs={mine.map((s) => ({ value: s.id, label: `${s.name} · ${className(s.classId).split(" · ")[0].replace("Class ", "")}`, count: questions.filter((q) => q.subjectId === s.id).length }))} />
+      {subj && <div className="mb-5"><SyllabusFiles key={subj.id} subject={subj} /></div>}
       {subj && (
         <Card className="overflow-hidden">
           <CardHeader title={`${subj.name} — ${className(subj.classId)}`} sub={`${covered} of ${subj.chapters.length} chapters have questions · ${qs.length} questions total`} />

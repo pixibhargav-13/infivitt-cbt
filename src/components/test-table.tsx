@@ -8,6 +8,7 @@ import { useReports } from "@/lib/stats";
 import { questionCount } from "@/lib/scoring";
 import type { TestStatus } from "@/lib/types";
 import { StatusBadge } from "./domain";
+import { ReviewBadge } from "./review";
 import { Badge, Card, ConfirmModal, EmptyState, IconButton, SearchInput, Select, Tabs, fmtDateTime } from "./ui";
 import { toast } from "./toast";
 
@@ -18,14 +19,14 @@ export function TestTable({ basePath, ownerId, editable }: { basePath: string; o
   const remove = useStore((s) => s.remove);
   const { className, teacher } = useLookups();
   const { reports } = useReports();
-  const [tab, setTab] = useState<"all" | TestStatus>("all");
+  const [tab, setTab] = useState<"all" | "Pending" | TestStatus>("all");
   const [cls, setCls] = useState("all");
   const [q, setQ] = useState("");
   const [del, setDel] = useState<string | null>(null);
 
   const base = tests.filter((t) => !ownerId || t.createdBy === ownerId).map((t) => ({ t, st: testStatus(t) }));
   const list = base
-    .filter((x) => (tab === "all" || x.st === tab) && (cls === "all" || x.t.classId === cls) && x.t.title.toLowerCase().includes(q.toLowerCase()))
+    .filter((x) => (tab === "all" || (tab === "Pending" ? x.t.review === "Pending" : x.st === tab)) && (cls === "all" || x.t.classId === cls) && x.t.title.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => b.t.startAt.localeCompare(a.t.startAt));
   const count = (s: TestStatus) => base.filter((x) => x.st === s).length;
 
@@ -48,6 +49,7 @@ export function TestTable({ basePath, ownerId, editable }: { basePath: string; o
             { value: "Scheduled", label: "Scheduled", count: count("Scheduled") },
             { value: "Completed", label: "Completed", count: count("Completed") },
             { value: "Draft", label: "Drafts", count: count("Draft") },
+            { value: "Pending", label: "Awaiting approval", count: base.filter((x) => x.t.review === "Pending").length },
           ]}
         />
         <div className="ml-auto flex flex-wrap gap-3">
@@ -80,7 +82,7 @@ export function TestTable({ basePath, ownerId, editable }: { basePath: string; o
                     <td className="text-[13px]">{fmtDateTime(t.startAt)}<div className="text-xs text-muted">to {fmtDateTime(t.endAt)}</div></td>
                     <td className="text-[13px]">{questionCount(t)} Qs · {r.total} marks<div className="text-xs text-muted">{t.durationMin} min · {t.sections.length} section{t.sections.length > 1 ? "s" : ""}</div></td>
                     <td>{st === "Draft" || st === "Scheduled" ? <span className="text-xs text-muted">—</span> : <span className="font-semibold">{r.appeared}<span className="font-normal text-muted">/{r.eligible}</span></span>}</td>
-                    <td><StatusBadge s={st} /></td>
+                    <td><div className="flex flex-col items-start gap-1"><StatusBadge s={st} /><ReviewBadge review={t.review} /></div></td>
                     <td>
                       <div className="flex justify-end">
                         <Link href={`${basePath}/${t.id}`} className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-brand-50 hover:text-brand-700" aria-label="View"><Eye className="h-4 w-4" /></Link>

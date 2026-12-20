@@ -103,6 +103,9 @@ export interface Question {
   negative: number;
   bloom: "Remember" | "Understand" | "Apply" | "Analyse" | "Evaluate" | "Create";
   tags: string[];
+  review?: Exclude<ReviewStatus, "None">;
+  /** Why the admin sent it back. */
+  reviewNote?: string;
   createdBy: string;
   createdAt: string;
 }
@@ -135,6 +138,13 @@ export interface TestSettings {
 
 export type TestStatus = "Draft" | "Scheduled" | "Live" | "Completed";
 
+/**
+ * Admin approval. A teacher's test is "Pending" from the moment they publish it until an admin
+ * approves it (it then goes live) or sends it back ("Rejected") with a note. Questions written by
+ * teachers go through the same states, without "None".
+ */
+export type ReviewStatus = "None" | "Pending" | "Approved" | "Rejected";
+
 export interface Test {
   id: string;
   title: string;
@@ -149,6 +159,11 @@ export interface Test {
   instructions: string;
   settings: TestSettings;
   status: TestStatus;
+  review?: ReviewStatus;
+  /** Why the admin sent it back. */
+  reviewNote?: string;
+  reviewedBy?: string;
+  submittedAt?: string;
   createdBy: string;
   createdAt: string;
 }

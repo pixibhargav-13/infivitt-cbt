@@ -111,6 +111,10 @@ export interface RequestOptions {
   keepalive?: boolean;
   /** Skip auth and refresh (sign-in endpoints). */
   anonymous?: boolean;
+  /** Send this multipart form instead of a JSON body (file upload). */
+  form?: FormData;
+  /** Return the body as a Blob (file download). */
+  blob?: boolean;
 }
 
 export async function api<T = unknown>(method: string, path: string, body?: unknown, opts: RequestOptions = {}): Promise<T> {
@@ -119,11 +123,12 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
     fetch(`${API_URL}${path}`, {
       method,
       headers: {
-        Accept: opts.text ? "text/csv" : "application/json",
-        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        Accept: opts.blob ? "*/*" : opts.text ? "text/csv" : "application/json",
+        // A multipart body sets its own Content-Type (with the boundary).
+        ...(body !== undefined && !opts.form ? { "Content-Type": "application/json" } : {}),
         ...(!opts.anonymous && tokens ? { Authorization: `Bearer ${tokens.accessToken}` } : {}),
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: opts.form ?? (body !== undefined ? JSON.stringify(body) : undefined),
       keepalive: opts.keepalive,
     });
 
@@ -145,6 +150,7 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   }
   if (!res.ok) throw await errorFrom(res);
   if (res.status === 204) return undefined as T;
+  if (opts.blob) return (await res.blob()) as T;
   if (opts.text) return (await res.text()) as T;
   const txt = await res.text();
   return (txt ? JSON.parse(txt) : undefined) as T;
@@ -153,6 +159,10 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
 export const get = <T>(path: string, opts?: RequestOptions) => api<T>("GET", path, undefined, opts);
 export const post = <T>(path: string, body?: unknown, opts?: RequestOptions) => api<T>("POST", path, body, opts);
 export const put = <T>(path: string, body?: unknown, opts?: RequestOptions) => api<T>("PUT", path, body, opts);
+/** Multipart upload; the form carries the file and any plain fields. */
+export const upload = <T>(path: string, form: FormData) => api<T>("POST", path, undefined, { form });
+/** A file behind sign-in, fetched with the access token (a plain link would not send it). */
+export const download = (path: string) => api<Blob>("GET", path, undefined, { blob: true });
 export const del = (path: string) => api<void>("DELETE", path);
 
 /** Every page of a paged list endpoint. */

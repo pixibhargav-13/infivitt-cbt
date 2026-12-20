@@ -39,6 +39,7 @@ const NAV: Record<Role, NavGroup[]> = {
     {
       title: "Assessment",
       items: [
+        { href: "/admin/approvals", label: "Approvals", icon: ClipboardCheck },
         { href: "/admin/exams", label: "Exams", icon: ClipboardList },
         { href: "/admin/results", label: "Results & Reports", icon: ChartColumn },
       ],

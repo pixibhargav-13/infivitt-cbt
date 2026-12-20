@@ -6,6 +6,8 @@ import { BookOpen, GripVertical, LibraryBig, Pencil, Plus, Trash2, UserPlus, X, 
 import { uid, useLookups, useStore } from "@/lib/store";
 import type { Subject } from "@/lib/types";
 import { Avatar, Badge, Button, Card, CardHeader, Checkbox, ConfirmModal, EmptyState, Field, IconButton, Input, Modal, PageHeader, Select, cx } from "@/components/ui";
+import { SyllabusFiles } from "@/components/syllabus-files";
+import { isServerId } from "@/lib/adapters";
 import { toast } from "@/components/toast";
 
 const COLORS = ["#0047BA", "#009FD9", "#0B8A5E", "#7C3AED", "#C2410C", "#B45309", "#DB2777"];
@@ -200,6 +202,7 @@ export default function SubjectsPage() {
                 </div>
               </div>
             </Card>
+            {isServerId(sel.id) && <SyllabusFiles key={sel.id} subject={sel} />}
           </div>
         ) : (
           <Card><EmptyState icon={<LibraryBig className="h-6 w-6" />} title="No subject selected" sub="Add a subject for this class to define its syllabus." /></Card>

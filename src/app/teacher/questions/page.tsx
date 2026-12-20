@@ -7,6 +7,7 @@ import { BookOpen, ChevronDown, Copy, FilePlus2, FileSpreadsheet, Pencil, Plus, 
 import { uid, useCurrentUser, useLookups, useStore } from "@/lib/store";
 import type { Difficulty, QuestionType } from "@/lib/types";
 import { DiffBadge, QTYPES, QuestionView, TypeBadge } from "@/components/domain";
+import { ReviewBadge } from "@/components/review";
 import { Badge, Button, Card, Checkbox, ConfirmModal, EmptyState, IconButton, PageHeader, SearchInput, Select, cx, fmtDate } from "@/components/ui";
 import { toast } from "@/components/toast";
 
@@ -129,10 +130,12 @@ export default function QuestionBank() {
                         <TypeBadge t={x.type} />
                         <DiffBadge d={x.difficulty} />
                         <Badge tone="gray">{x.marks}M{x.negative ? ` / −${x.negative}` : ""}</Badge>
+                        <ReviewBadge review={x.review} />
                         <span className="text-xs text-muted">{chapter.get(x.chapterId)?.name}{x.topic ? ` › ${x.topic}` : ""}</span>
                         {x.tags.map((t) => <span key={t} className="rounded bg-sky-50 px-1.5 text-[11px] font-semibold text-sky-700">#{t}</span>)}
                       </div>
                       <p className={cx("mt-1.5 text-[14px] text-ink", !isOpen && "line-clamp-1")}>{x.type === "ASSERTION" ? `A: ${x.text}` : x.text}</p>
+                      {x.review === "Rejected" && x.reviewNote && <p className="mt-1 text-[13px] text-red-700">Admin: {x.reviewNote}</p>}
                     </button>
                     <div className="flex shrink-0 items-center">
                       <span className="mr-2 hidden text-right text-[11px] text-muted lg:block">

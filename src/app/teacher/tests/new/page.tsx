@@ -10,7 +10,7 @@ import { Badge, Button, Card, CardHeader, EmptyState, Field, IconButton, Input, 
 import { toast } from "@/components/toast";
 
 const TYPES: TestType[] = ["Class Test", "Unit Test", "Mid Semester", "End Semester", "Practice", "Mock Test"];
-const STEPS = ["Details", "Questions", "Settings", "Review & publish"];
+const STEPS = ["Details", "Questions", "Settings", "Review & send"];
 
 const INSTRUCTIONS = `The test contains multiple sections. You can switch between sections at any time.
 MCQ and Assertion–Reason questions carry negative marking as shown with each question.
@@ -111,7 +111,7 @@ export default function TestBuilder() {
     const id = test.id || uid("test");
     upsert("tests", { ...test, id, status: publish ? "Scheduled" : "Draft" }).then((saved) => {
       if (!saved) return;
-      toast(publish ? "Test published — students will see it in My Exams" : "Saved as draft");
+      toast(publish ? "Sent to the admin for approval. Students will see it once it is approved." : "Saved as draft");
       router.push(`/teacher/tests/${saved.id}`);
     });
   };
@@ -274,7 +274,8 @@ export default function TestBuilder() {
                 <div className="flex justify-between"><span className="text-muted">Full screen</span><span className="font-semibold">{test.settings.fullscreen ? "Enforced" : "Off"}</span></div>
               </div>
               <div className="space-y-2 border-t border-line p-5">
-                <Button className="w-full" size="lg" onClick={() => save(true)}><Rocket className="h-4 w-4" /> Publish test</Button>
+                <Button className="w-full" size="lg" onClick={() => save(true)}><Rocket className="h-4 w-4" /> Send for approval</Button>
+                <p className="text-center text-xs text-muted">An admin approves the test before students can see it.</p>
                 <Button className="w-full" variant="secondary" onClick={() => save(false)}><Save className="h-4 w-4" /> Save as draft</Button>
               </div>
             </Card>

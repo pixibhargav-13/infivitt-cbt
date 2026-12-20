@@ -8,6 +8,7 @@ import { fmtDuration, grade, questionCount } from "@/lib/scoring";
 import type { Test } from "@/lib/types";
 import { Bars, DiffBadge, QuestionView, StatusBadge, TypeBadge, VerdictIcon } from "./domain";
 import { Avatar, Badge, Button, Card, CardHeader, EmptyState, Modal, PageHeader, Progress, StatCard, Tabs, fmtDateTime } from "./ui";
+import { ReviewBanner } from "./review";
 import { toast } from "./toast";
 
 export function TestReportView({ test, crumbs, actions }: { test: Test; crumbs: { label: string; href?: string }[]; actions?: React.ReactNode }) {
@@ -52,6 +53,7 @@ export function TestReportView({ test, crumbs, actions }: { test: Test; crumbs: 
           </>
         }
       />
+      <ReviewBanner test={test} />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Schedule" value={<span className="text-base">{fmtDateTime(test.startAt)}</span>} icon={<CalendarClock className="h-5 w-5" />} foot={`Window closes ${fmtDateTime(test.endAt)}`} />
