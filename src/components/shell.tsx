@@ -13,6 +13,7 @@ import type { Role } from "@/lib/types";
 import { LogoLockup } from "./logo";
 import { Avatar, cx } from "./ui";
 import { ChangePasswordModal } from "./change-password";
+import { usePendingPasswordRequests } from "./password-requests";
 
 type NavItem = { href: string; label: string; icon: typeof LayoutDashboard; exact?: boolean };
 type NavGroup = { title?: string; items: NavItem[] };
@@ -97,6 +98,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   const institute = useStore((s) => s.institute);
   const ready = useStore((s) => s.ready);
   const user = useCurrentUser();
+  const pendingResets = usePendingPasswordRequests(session.role === role && role !== "student");
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [changePw, setChangePw] = useState(false);
@@ -151,6 +153,9 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
                   >
                     <Icon className={cx("h-[18px] w-[18px]", active ? "text-white" : "text-slate-400 group-hover:text-brand-600")} />
                     {it.label}
+                    {it.href.endsWith("/password-requests") && pendingResets > 0 && (
+                      <span className={cx("ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold", active ? "bg-white text-brand-700" : "bg-red-600 text-white")} aria-label={`${pendingResets} waiting`}>{pendingResets}</span>
+                    )}
                   </Link>
                 );
               })}

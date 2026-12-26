@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Copy, KeyRound, Loader2, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { KeyRound, Loader2, RefreshCw } from "lucide-react";
 import { errorMessage, get, post } from "@/lib/api";
 import type { Role } from "@/lib/types";
-import { Badge, Button, Card, CardHeader, ConfirmModal, EmptyState, Modal, PageHeader, fmtDateTime } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, ConfirmModal, EmptyState, PageHeader, fmtDateTime } from "@/components/ui";
+import { showIssuedPassword } from "@/components/account-password";
 import { toast } from "@/components/toast";
 
 interface ResetRequest {
@@ -17,44 +18,84 @@ interface ResetRequest {
   requestedAt: string;
   resolvedAt?: string;
   resolvedBy?: string;
+  /** Reset recently and the temporary password not used yet, so a lost one can be replaced. */
+  canReissue?: boolean;
 }
 
-interface Issued { name: string; login: string; temporaryPassword: string }
-
 const ROLE_LABEL = { ADMIN: "Admin", TEACHER: "Teacher", STUDENT: "Student" } as const;
+
+const PATH = "/api/v1/password-reset-requests";
+const CHANGED = "password-requests-changed";
+const POLL_MS = 20_000;
+
+/** Runs `load` now, every 20 seconds while the tab is visible, and when the user comes back to it. */
+function usePolling(load: () => void, enabled = true) {
+  useEffect(() => {
+    if (!enabled) return;
+    const tick = () => { if (!document.hidden) load(); };
+    load();
+    const timer = window.setInterval(tick, POLL_MS);
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener(CHANGED, load);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+      window.removeEventListener(CHANGED, load);
+    };
+  }, [load, enabled]);
+}
+
+/** How many people are waiting for a new password (the count in the side menu). */
+export function usePendingPasswordRequests(enabled: boolean) {
+  const [count, setCount] = useState(0);
+  const load = useCallback(() => {
+    get<ResetRequest[]>(PATH).then((r) => setCount(r.length)).catch(() => { /* the page itself reports errors */ });
+  }, []);
+  usePolling(load, enabled);
+  return count;
+}
 
 /** Forgot-password requests raised from the sign-in page. Admins see everyone's; teachers see their own students'. */
 export function PasswordRequests({ role }: { role: Extract<Role, "admin" | "teacher"> }) {
   const [rows, setRows] = useState<ResetRequest[] | null>(null);
+  const loaded = useRef(false);
+  const [recent, setRecent] = useState<ResetRequest[]>([]);
   const [busy, setBusy] = useState<number | null>(null);
-  const [issued, setIssued] = useState<Issued | null>(null);
   const [dismiss, setDismiss] = useState<ResetRequest | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      setRows(await get<ResetRequest[]>("/api/v1/password-reset-requests"));
-    } catch (e) {
-      toast(errorMessage(e), "error");
-      setRows([]);
-    }
+  const fetchRows = useCallback(async () => {
+    const [pending, resolved] = await Promise.all([
+      get<ResetRequest[]>(PATH),
+      get<ResetRequest[]>(`${PATH}?status=RESOLVED`),
+    ]);
+    loaded.current = true;
+    setRows(pending);
+    setRecent(resolved.filter((r) => r.canReissue));
   }, []);
 
-  useEffect(() => {
-    let alive = true;
-    get<ResetRequest[]>("/api/v1/password-reset-requests")
-      .then((r) => { if (alive) setRows(r); })
-      .catch((e) => { if (alive) { toast(errorMessage(e), "error"); setRows([]); } });
-    return () => { alive = false; };
-  }, []);
+  // A failed background refresh keeps the list on screen; only a first load that fails is reported.
+  const poll = useCallback(() => {
+    fetchRows().catch((e) => {
+      if (loaded.current) return;
+      loaded.current = true;
+      toast(errorMessage(e), "error");
+      setRows([]);
+    });
+  }, [fetchRows]);
+  usePolling(poll);
+
+  const refresh = () => fetchRows().catch((e) => toast(errorMessage(e), "error"));
+  const changed = () => window.dispatchEvent(new Event(CHANGED));
 
   const resolve = async (r: ResetRequest) => {
     setBusy(r.id);
     try {
-      const c = await post<{ login: string; temporaryPassword: string }>(`/api/v1/password-reset-requests/${r.id}/resolve`);
-      setIssued({ name: r.fullName, login: c.login, temporaryPassword: c.temporaryPassword });
-      await load();
+      const c = await post<{ login: string; temporaryPassword: string }>(`${PATH}/${r.id}/resolve`);
+      showIssuedPassword({ name: r.fullName, login: c.login, temporaryPassword: c.temporaryPassword });
+      changed();
     } catch (e) {
       toast(errorMessage(e), "error");
+      changed(); // someone else may have answered it already
     } finally {
       setBusy(null);
     }
@@ -62,20 +103,11 @@ export function PasswordRequests({ role }: { role: Extract<Role, "admin" | "teac
 
   const doDismiss = async (r: ResetRequest) => {
     try {
-      await post(`/api/v1/password-reset-requests/${r.id}/dismiss`);
+      await post(`${PATH}/${r.id}/dismiss`);
       toast("Request dismissed");
-      await load();
+      changed();
     } catch (e) {
       toast(errorMessage(e), "error");
-    }
-  };
-
-  const copy = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast("Copied");
-    } catch {
-      toast("Couldn't copy - select the text and copy it yourself", "error");
     }
   };
 
@@ -87,7 +119,7 @@ export function PasswordRequests({ role }: { role: Extract<Role, "admin" | "teac
           ? "Teachers and students who clicked “Forgot password” on the sign-in page."
           : "Students of your classes who clicked “Forgot password” on the sign-in page."}
         crumbs={[{ label: role === "admin" ? "Admin" : "Teacher", href: `/${role}` }, { label: "Password requests" }]}
-        actions={<Button variant="secondary" onClick={() => void load()}><RefreshCw className="h-4 w-4" /> Refresh</Button>}
+        actions={<Button variant="secondary" onClick={() => void refresh()}><RefreshCw className="h-4 w-4" /> Refresh</Button>}
       />
 
       <Card className="overflow-hidden">
@@ -126,30 +158,36 @@ export function PasswordRequests({ role }: { role: Extract<Role, "admin" | "teac
         )}
       </Card>
 
-      <Modal
-        open={!!issued}
-        onClose={() => setIssued(null)}
-        title="Temporary password created"
-        sub="It is shown only once. Copy it now and give it to the person."
-        size="sm"
-        footer={<Button onClick={() => setIssued(null)}>Done</Button>}
-      >
-        {issued && (
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700"><CheckCircle2 className="h-4 w-4" /> Password reset for {issued.name}</div>
-            <div className="rounded-xl border border-line bg-slate-50 p-4">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Sign-in email</p>
-              <p className="mt-0.5 break-all text-sm font-semibold text-ink">{issued.login}</p>
-              <p className="mt-3 text-[11px] font-bold uppercase tracking-wider text-muted">Temporary password</p>
-              <div className="mt-1 flex items-center justify-between gap-3">
-                <code className="select-all break-all rounded-lg bg-white px-3 py-2 font-mono text-base font-bold text-brand-700 ring-1 ring-line">{issued.temporaryPassword}</code>
-                <Button size="sm" variant="soft" onClick={() => void copy(issued.temporaryPassword)}><Copy className="h-3.5 w-3.5" /> Copy</Button>
-              </div>
-            </div>
-            <p className="text-[13px] text-muted">Their old password and every signed-in device stop working now.</p>
+      {recent.length > 0 && (
+        <Card className="mt-6 overflow-hidden">
+          <CardHeader
+            title="Reset, not signed in yet"
+            sub="Forgot to copy or share the password? Create another one here. The person doesn't need to ask again."
+          />
+          <div className="overflow-x-auto">
+            <table className="tbl">
+              <thead><tr><th>Name</th><th>Email</th><th>Reset</th><th>By</th><th className="text-right">Action</th></tr></thead>
+              <tbody>
+                {recent.map((r) => (
+                  <tr key={r.id}>
+                    <td className="font-semibold text-ink">{r.fullName}</td>
+                    <td className="text-muted">{r.email}</td>
+                    <td className="whitespace-nowrap text-muted">{r.resolvedAt ? fmtDateTime(r.resolvedAt) : "-"}</td>
+                    <td className="text-muted">{r.resolvedBy ?? "-"}</td>
+                    <td>
+                      <div className="flex justify-end">
+                        <Button size="sm" variant="secondary" onClick={() => void resolve(r)} disabled={busy === r.id}>
+                          {busy === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <KeyRound className="h-3.5 w-3.5" />} New password
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        )}
-      </Modal>
+        </Card>
+      )}
 
       <ConfirmModal
         open={!!dismiss}

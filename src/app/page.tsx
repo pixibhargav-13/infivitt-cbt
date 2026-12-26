@@ -47,9 +47,6 @@ export default function Login() {
     }
   };
 
-  const roleTitle = ROLES.find((r) => r.role === role)?.title ?? "";
-  // Admins have nobody above them to reset a password; teachers ask the office, students their teacher.
-  const helper = role === "student" ? "your teacher or the school office" : "the school office";
 
   const openForgot = () => {
     setForgotEmail(email.trim());
@@ -61,7 +58,7 @@ export default function Login() {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(forgotEmail.trim())) return toast("Enter the email you sign in with", "error");
     setForgotBusy(true);
     try {
-      await post("/api/v1/auth/forgot-password", { login: forgotEmail.trim(), role: role.toUpperCase() }, { anonymous: true });
+      await post("/api/v1/auth/forgot-password", { login: forgotEmail.trim() }, { anonymous: true });
       setForgotSent(true);
     } catch (err) {
       toast(errorMessage(err), "error");
@@ -171,7 +168,7 @@ export default function Login() {
         open={forgot}
         onClose={() => setForgot(false)}
         title="Forgot password"
-        sub={forgotSent ? undefined : `Ask for a new ${roleTitle.toLowerCase()} password. No email is sent.`}
+        sub={forgotSent ? undefined : "Ask the school for a new password. No email is sent."}
         size="sm"
         footer={forgotSent ? (
           <Button onClick={() => setForgot(false)}>Back to sign in</Button>
@@ -186,8 +183,8 @@ export default function Login() {
           <div className="space-y-3 text-sm">
             <div className="flex items-center gap-2 font-semibold text-emerald-700"><CheckCircle2 className="h-5 w-5" /> Request sent</div>
             <p className="text-muted">
-              If <b className="text-ink">{forgotEmail.trim()}</b> is a {roleTitle.toLowerCase()} account, {helper} can now see your request.
-              They will give you a temporary password. Sign in with it, then change it from the menu at the top right.
+              If <b className="text-ink">{forgotEmail.trim()}</b> has an account, the school office can now see your request. For a student, so can your teachers.
+              They will give you a temporary password. Sign in with it, then change it from the menu at the top right. Not heard back? Check the email above is spelled right.
             </p>
           </div>
         ) : (
@@ -198,7 +195,7 @@ export default function Login() {
                 <Input type="email" autoComplete="username" value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void sendForgot(); } }} placeholder="you@school.edu.in" className="pl-9" autoFocus />
               </div>
             </Field>
-            <p className="text-[13px] text-muted">Your request goes to {helper}. They reset your password and give you a temporary one.</p>
+            <p className="text-[13px] text-muted">Your request goes to the school office and, for a student, your teachers. They reset your password and give you a temporary one.</p>
           </div>
         )}
       </Modal>

@@ -72,14 +72,14 @@ export const toSubject = (d: SubjectDto): Subject => ({
 });
 
 export const toTeacher = (d: TeacherDto): Teacher => ({
-  id: sid(d.id), name: d.name, email: d.email, phone: d.phone ?? "", empId: d.empId, qualification: d.qualification ?? "",
+  id: sid(d.id), ...(d.userId ? { userId: sid(d.userId) } : {}), name: d.name, email: d.email, phone: d.phone ?? "", empId: d.empId, qualification: d.qualification ?? "",
   subjectIds: d.subjectIds.map(sid),
   ...(d.classTeacherOf ? { classTeacherOf: `${d.classTeacherOf.classId}-${d.classTeacherOf.section}` } : {}),
   status: d.status, joinedAt: d.joinedAt ?? "",
 });
 
 export const toStudent = (d: StudentDto): Student => ({
-  id: sid(d.id), name: d.name, rollNo: d.rollNo, classId: sid(d.classId), section: d.section, email: d.email,
+  id: sid(d.id), ...(d.userId ? { userId: sid(d.userId) } : {}), name: d.name, rollNo: d.rollNo, classId: sid(d.classId), section: d.section, email: d.email,
   phone: d.phone ?? "", guardian: d.guardian ?? "", status: d.status,
 });
 

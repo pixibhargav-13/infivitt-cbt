@@ -5,6 +5,7 @@ import { Download, FileUp, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { uid, useLookups, useStore } from "@/lib/store";
 import type { Student } from "@/lib/types";
 import { Avatar, Badge, Button, Card, Checkbox, ConfirmModal, EmptyState, Field, IconButton, Input, Modal, PageHeader, SearchInput, Select, Textarea } from "@/components/ui";
+import { ResetPasswordButton } from "@/components/account-password";
 import { toast } from "@/components/toast";
 
 const PAGE = 15;
@@ -109,7 +110,7 @@ export default function StudentsPage() {
                     <td>{s.guardian}</td>
                     <td className="text-[13px]">{s.phone}</td>
                     <td><Badge tone={s.status === "Active" ? "green" : "gray"} dot>{s.status}</Badge></td>
-                    <td><IconButton onClick={() => setEdit(s)} aria-label="Edit"><Pencil className="h-4 w-4" /></IconButton></td>
+                    <td><div className="flex justify-end"><ResetPasswordButton person={s} /><IconButton onClick={() => setEdit(s)} aria-label="Edit"><Pencil className="h-4 w-4" /></IconButton></div></td>
                   </tr>
                 ))}
               </tbody>

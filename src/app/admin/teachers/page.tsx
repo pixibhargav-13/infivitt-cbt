@@ -5,6 +5,7 @@ import { Mail, Pencil, Phone, Plus, Trash2, UserRound } from "lucide-react";
 import { uid, useLookups, useStore } from "@/lib/store";
 import type { Teacher } from "@/lib/types";
 import { Avatar, Badge, Button, Card, Checkbox, ConfirmModal, EmptyState, Field, IconButton, Input, Modal, PageHeader, SearchInput, Select, type Tone } from "@/components/ui";
+import { ResetPasswordButton } from "@/components/account-password";
 import { toast } from "@/components/toast";
 
 const STATUS_TONE: Record<Teacher["status"], Tone> = { Active: "green", "On Leave": "amber", Inactive: "gray" };
@@ -35,7 +36,7 @@ export default function TeachersPage() {
     if (!edit) return;
     if (!edit.name.trim() || !edit.email.trim()) return toast("Name and email are required", "error");
     upsert("teachers", { ...edit, id: edit.id || uid("t"), empId: edit.empId || `SIS-T-${String(teachers.length + 1).padStart(3, "0")}` });
-    toast(edit.id ? "Teacher updated" : "Teacher added — login invite sent");
+    toast(edit.id ? "Teacher updated" : "Teacher added");
     setEdit(null);
   };
 
@@ -100,6 +101,7 @@ export default function TeachersPage() {
                       <td><Badge tone={STATUS_TONE[t.status]} dot>{t.status}</Badge></td>
                       <td>
                         <div className="flex justify-end">
+                          <ResetPasswordButton person={t} />
                           <IconButton onClick={() => setEdit(t)} aria-label="Edit"><Pencil className="h-4 w-4" /></IconButton>
                           <IconButton onClick={() => setDel(t)} aria-label="Delete" className="hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></IconButton>
                         </div>
@@ -113,7 +115,7 @@ export default function TeachersPage() {
         )}
       </Card>
 
-      <Modal open={!!edit} onClose={() => setEdit(null)} size="lg" title={edit?.id ? "Edit teacher" : "Add teacher"} sub="The teacher receives a login invite on their email." footer={<><Button variant="secondary" onClick={() => setEdit(null)}>Cancel</Button><Button onClick={save}>Save teacher</Button></>}>
+      <Modal open={!!edit} onClose={() => setEdit(null)} size="lg" title={edit?.id ? "Edit teacher" : "Add teacher"} sub="No email is sent. You get a temporary password to give a new teacher." footer={<><Button variant="secondary" onClick={() => setEdit(null)}>Cancel</Button><Button onClick={save}>Save teacher</Button></>}>
         {edit && (
           <div className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">

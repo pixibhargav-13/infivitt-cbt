@@ -35,6 +35,7 @@ export interface Subject {
 
 export interface Teacher {
   id: string;
+  userId?: string; // sign-in account
   name: string;
   email: string;
   phone: string;
@@ -48,6 +49,7 @@ export interface Teacher {
 
 export interface Student {
   id: string;
+  userId?: string; // sign-in account
   name: string;
   rollNo: string;
   classId: string;

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { Toaster } from "./toast";
+import { IssuedPasswordDialog } from "./account-password";
 import { LogoMark } from "./logo";
 
 export function Splash() {
@@ -26,6 +27,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <>
       {children}
+      <IssuedPasswordDialog />
       <Toaster />
     </>
   );

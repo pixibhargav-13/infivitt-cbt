@@ -10,6 +10,7 @@ import {
   boardRequest, classRequest, fromStudentCard, isServerId, nid, questionRequest, sid, studentRequest, subjectRequest,
   teacherRequest, testRequest, toAttempt, toBoard, toClass, toQuestion, toStudent, toSubject, toTeacher, toTest,
 } from "./adapters";
+import { showIssuedPassword } from "@/components/account-password";
 import { toast } from "@/components/toast";
 
 export interface Collections {
@@ -102,7 +103,7 @@ function remap<K extends Key>(key: K, item: Item<K>): Item<K> {
 
 function showCredential(name: string, c?: Credential) {
   if (c?.temporaryPassword) {
-    toast(`${name}: sign in as ${c.login} with temporary password ${c.temporaryPassword}`, "info", 30000);
+    showIssuedPassword({ name, login: c.login, temporaryPassword: c.temporaryPassword });
   }
 }
 
